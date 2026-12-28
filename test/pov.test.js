@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { parse } = require('../src/timeline');
 const { createGeo } = require('../src/geo');
-const { makeLeg } = require('../src/leg');
+const { makeLeg, cleanTiming } = require('../src/leg');
 const privacy = require('../src/privacy');
 
 const T = Date.parse('2026-01-01T08:00:00Z');
@@ -61,4 +61,20 @@ test('a leg contains no point inside a hidden circle at its ends', () => {
   assert.ok(leg.path.every((p) => !privacy.hidden(p.p, masks)));
   assert.equal(leg.mk[0][1], 0);
   for (let i = 1; i < leg.mk.length; i++) assert.ok(leg.mk[i][0] > leg.mk[i - 1][0] && leg.mk[i][1] > leg.mk[i - 1][1]);
+});
+
+test('ignores a recorded start that contradicts the GPS', () => {
+  const pos = (min, lat) => ({ position: { LatLng: `${lat}°, 8.0°`, accuracyMeters: 5, timestamp: at(min) } });
+  const { drives } = parse({
+    semanticSegments: [{ startTime: at(0), endTime: at(30), activity: { start: { latLng: '50.9°, 8.0°' }, end: { latLng: '50.2°, 8.0°' }, distanceMeters: 22000, topCandidate: { type: 'IN_PASSENGER_VEHICLE' } } }],
+    rawSignals: [pos(0, 50.0), pos(10, 50.05), pos(20, 50.1), pos(29, 50.19)],
+  });
+  assert.deepEqual(drives[0].points[0].ll, [50, 8]);
+  assert.deepEqual(drives[0].points.at(-1).ll, [50.2, 8]);
+});
+
+test('impossible speeds are cleaned, more strictly for rough times', () => {
+  const marks = [[0, 0], [60, 1500], [61, 6000], [300, 9000], [360, 11300]].map(([t, d]) => ({ t, d }));
+  const k = cleanTiming(marks);
+  for (let i = 1; i < k.length; i++) assert.ok((k[i].d - k[i - 1].d) / (k[i].t - k[i - 1].t) <= 36.001);
 });

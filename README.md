@@ -1,12 +1,14 @@
 # Timeline POV
 
-**Relive your Google Timeline from the driver's seat.**
+**Relive your Google Timeline from above, and from the driver's seat.**
 
-Timeline POV turns a drive in your Google Timeline into an interactive 3D journey. You sit in the car, on the roads you really took, past buildings that are really there, with the sun where it was at that moment.
+Timeline POV turns your Google Timeline into an animated map of everywhere you went, and your drives into interactive 3D journeys. You sit in the car, on the roads you really took, past buildings that are really there, with the sun where it was at that moment.
 
-![The sample drive approaching Las Vegas at sunset](docs/sample-drive.jpg)
+[![Animated preview: the map of a week, then the view from the car](docs/preview.gif)](docs/demo.mp4)
 
-*The picture shows the included sample. It is a made-up drive, not anyone's real trip.*
+**[Watch the video](docs/demo.mp4)** (39 seconds)
+
+*The video shows the included sample week. It is made up, not anyone's real trips.*
 
 ## Why
 
@@ -28,10 +30,14 @@ You need [Node.js](https://nodejs.org) 20 or newer and an internet connection fo
 ```
 git clone https://github.com/Joshua5689/timeline-pov.git
 cd timeline-pov
-node src/cli.js demo
+node src/cli.js demo-map
 ```
 
-Open the page it creates in the `output` folder. Drag to look around, change the speed, or jump along the route.
+Open the page it creates in the `output` folder. Play the map, then choose **My drives** to get in the car. Drag to look around, change the speed, or jump along the route.
+
+`node src/cli.js demo` builds a page with a single drive.
+
+![A sample drive approaching Las Vegas at sunset](docs/sample-drive.jpg)
 
 ## Use your own timeline
 
@@ -42,11 +48,16 @@ Open the page it creates in the `output` folder. Drag to look around, change the
    ```
    node src/cli.js list path/to/Timeline.json
    ```
-3. **Build one** with its number from the list.
+3. **Build what you want.** Pick drives by number or by date.
    ```
-   node src/cli.js build path/to/Timeline.json 12
+   node src/cli.js map path/to/Timeline.json                 the map of everywhere you went
+   node src/cli.js map path/to/Timeline.json 2026-05-01      the map, plus the drives of a day
+   node src/cli.js trip path/to/Timeline.json 3,7,12         several drives in one page, no map
+   node src/cli.js build path/to/Timeline.json 12            one drive
    ```
 4. **Open the page** from the `output` folder. It is one file and works offline.
+
+On the map, **Save GIF** makes an animated GIF of the whole period on your computer.
 
 ### Options
 
@@ -57,7 +68,8 @@ Open the page it creates in the `output` folder. Drag to look around, change the
 | `--hide 51.5,-0.12` | Hides another place, such as work. Repeat it for more places. |
 | `--show-home` | Does not hide home |
 | `--out folder` | Saves pages somewhere else |
-| `--min-km 20` | Lists only longer drives |
+| `--min-km 20` | Lists only longer drives, and skips shorter ones when you pick a date |
+| `--from`, `--to` | Limits the map to a period, for example `--from 2026-05-01` |
 
 ## What is real and what is invented
 
@@ -77,8 +89,8 @@ Your timeline is read on your computer and never uploaded. Please read [docs/PRI
 
 ## Current limits
 
-- Car drives only. Walks, trains and flights are not supported yet.
-- One page per drive.
+- The 3D view is for car drives only. The map also draws trains, buses, ferries and flights, as simple lines. Walks are not shown.
+- Distances can differ from Google's by a few percent, because they follow the matched roads.
 - Older "Location History" exports from Google Takeout are not supported.
 - The iPhone layout is covered by a small made-up test, not by a real export.
 - Drives crossing the 180° meridian are not supported.
@@ -86,15 +98,16 @@ Your timeline is read on your computer and never uploaded. Please read [docs/PRI
 
 ## Ideas for later
 
-- A bird's-eye map of everywhere you have been, as an animation
 - An airplane-window view for flights
-- Photos pinned to stops, and video export
+- Photos pinned to stops, and video export of your own drives
 
 ## How it works
 
 `timeline.js` reads the export, `tiles.js` downloads the map, `match.js` finds the roads you drove, `leg.js` cleans the timing and hides home, `world.js` builds the surroundings, and `page.js` packs everything into one file with `viewer.html`.
 
-Run the tests with `npm test`. `node demo/make-demo.js` recreates the sample drive.
+For the map, `map.js` matches every drive on several threads and names the areas you visited. `map-view.js` draws it and `gif.js` writes the GIF, both inside the page.
+
+Run the tests with `npm test`. `node demo/make-demo.js` and `node demo/make-week.js` recreate the samples.
 
 ## Credits and license
 

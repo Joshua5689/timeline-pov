@@ -3,15 +3,19 @@
 const { hidden } = require('./privacy');
 const { CLASSES } = require('./roads');
 const MAX_SPEED = 42; // m/s, about 150 km/h. Faster than this means a bad timestamp.
+const MAX_ROUGH = 36; // stricter where times are rounded to the minute
 const GUESS_SPEED = 16;
 
 function cleanTiming(marks) {
   const k = marks.map((m) => ({ ...m }));
   const speed = (i) => (k[i].d - k[i - 1].d) / Math.max(0.5, k[i].t - k[i - 1].t);
   while (k.length > 2) {
-    let worst = MAX_SPEED;
+    let worst = 1;
     let at = -1;
-    for (let i = 1; i < k.length; i++) if (k[i].d - k[i - 1].d > 60 && speed(i) > worst) [worst, at] = [speed(i), i];
+    for (let i = 1; i < k.length; i++) {
+      const over = speed(i) / (k[i].raw && k[i - 1].raw ? MAX_SPEED : MAX_ROUGH);
+      if (k[i].d - k[i - 1].d > 60 && over > worst) [worst, at] = [over, i];
+    }
     if (at < 0) break;
     const loose = [at - 1, at].find((j) => !k[j].raw && j > 0 && j < k.length - 1);
     if (loose !== undefined) k.splice(loose, 1);
@@ -39,7 +43,8 @@ function makeLeg(drive, match, masks) {
   let b = path.length - 1;
   while (a < b && hidden([path[a].x, path[a].z], masks)) a++;
   while (b > a && hidden([path[b].x, path[b].z], masks)) b--;
-  const masked = a > 0 || b < path.length - 1;
+  const hidesStart = a > 0;
+  const hidesEnd = b < path.length - 1;
   // Circling in a car park at either end spins the view, so cut it.
   const turns = uTurns(path, a, b);
   const first = turns.filter((i) => path[i].d - path[a].d < 150);
@@ -64,7 +69,10 @@ function makeLeg(drive, match, masks) {
   return {
     start: drive.start,
     offset: drive.offset,
-    masked,
+    hidesStart,
+    hidesEnd,
+    masked: hidesStart || hidesEnd,
+    gps: drive.gps,
     mk,
     path: path.map((p) => ({ p: [p.x, p.z], d: p.d - d0, c: CLASSES[p.a & 7], ramp: p.a & 8 ? 1 : 0, br: p.a & 16 ? 'bridge' : p.a & 32 ? 'tunnel' : '', ow: p.a & 64 ? 1 : 0 })),
   };

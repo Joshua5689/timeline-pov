@@ -11,3 +11,9 @@ cache/
 node_modules/
 *.log
 .DS_Store
+
+!demo/Timeline.week.sample.json
+*.gif
+*.mp4
+!docs/*.gif
+!docs/*.mp4

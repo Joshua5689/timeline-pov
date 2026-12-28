@@ -1,6 +1,9 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Timeline drive</title>
 <style>
 :root{color-scheme:dark;--ac:#ff8a66}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#2a2026;color:#fff;font:16px/1.4 "Segoe UI",system-ui,Roboto,sans-serif}
+[hidden]{display:none!important}#m{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#mapui .cr{color:#3b2a2e;text-shadow:none}button:disabled{cursor:default;opacity:.8}
+dialog{background:#2a2026;color:#fff;border:0;border-radius:16px;padding:0;width:min(560px,calc(100vw - 24px));max-height:min(84vh,820px);overflow:auto}dialog::backdrop{background:#0008}.dt{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;position:sticky;top:0;background:#2a2026}.dt b{font-size:22px;font-weight:600}
+#ls{padding:0 18px 18px}#ls h2{margin:18px 0 6px;font-size:17px;font-weight:600}#ls button{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;margin-top:6px;padding:9px 14px;align-items:center}#ls small{font-size:14px;color:#e0ccd0;flex:none;text-align:right}
 canvas#v{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 .top{position:fixed;top:max(12px,env(safe-area-inset-top));left:16px;right:16px;display:flex;justify-content:space-between;gap:12px;pointer-events:none;text-shadow:0 1px 6px #0009}
 .top b{display:block;font-size:clamp(18px,2.6vw,26px);font-weight:600;line-height:1.15}.top span{font-size:14px}
@@ -9,20 +12,31 @@ button,select{font:inherit;font-size:16px;color:#fff;background:#43363f;border:0
 .scr{flex:1 1 220px;display:flex;align-items:center;gap:10px}.scr input{flex:1;min-width:0;height:44px;accent-color:var(--ac)}.scr output{font-size:14px;min-width:92px;text-align:right;font-variant-numeric:tabular-nums}
 #load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#2a2026;padding:24px}#load b{font-size:28px;font-weight:600}
 .cr{position:fixed;right:16px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 70px);font-size:13px;color:#fffc;text-shadow:0 1px 3px #000}.cr a{color:inherit}
-@media(max-width:700px){.cr{bottom:auto;right:auto;left:16px;top:calc(max(12px,env(safe-area-inset-top)) + 76px)}#q{order:1}#chap{order:2;flex:1 1 150px;min-width:0}#fwd{order:3}.scr{order:4;flex-basis:100%}button,select{padding:0 10px}}
+@media(max-width:700px){.cr{bottom:auto;right:auto;left:16px;top:calc(max(12px,env(safe-area-inset-top)) + 76px)}#q{order:1}#chap{order:2;flex:1 1 150px;min-width:0}#fwd{order:3}.scr{order:4;flex-basis:100%}button,select{padding:0 10px}#mapui .cr{top:166px}}
 </style></head><body>
-<canvas id="v" aria-label="3D view from the driver's seat. Drag to look around."></canvas>
+<div id="drv" hidden><div id="vh"></div>
 <div class="top"><div><b id="place"></b><span id="road"></span><br><span><span id="clock"></span> · <span id="kmh"></span></span></div></div>
 <div class="cr">Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, OpenMapTiles, OpenFreeMap</div>
-<div class="bar"><button id="play">Pause</button><label><select id="spd" aria-label="Playback speed"><option value="1">1×</option><option value="3" selected>3×</option><option value="8">8×</option><option value="20">20×</option></select></label><select id="chap" aria-label="Jump to"></select><div class="scr"><input id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Position in the drive"><output id="km"></output></div><button id="fwd">Look ahead</button><select id="q" aria-label="Graphics"><option value="1">Detailed</option><option value="0">Smooth</option></select></div>
-<div id="load"><b>Building the road</b><span id="msg">Unpacking the map</span></div>
+<div class="bar"><button id="back">Map</button><button id="play">Pause</button><label><select id="spd" aria-label="Playback speed"><option value="1">1×</option><option value="3" selected>3×</option><option value="8">8×</option><option value="20">20×</option></select></label><select id="chap" aria-label="Jump to"></select><div class="scr"><input id="seek" type="range" min="0" max="1000" step="1" value="0" aria-label="Position in the drive"><output id="km"></output></div><button id="fwd">Look ahead</button><select id="q" aria-label="Graphics"><option value="1">Detailed</option><option value="0">Smooth</option></select></div>
+</div>
+<div id="mapui" hidden><canvas id="m" aria-label="Map of your trips seen from above, animated day by day. Drag to move, scroll to zoom."></canvas>
+<div class="bar"><button id="mplay">Pause</button><select id="mspeed" aria-label="Playback speed"><option value=".5">Slow</option><option value="1" selected>Normal</option><option value="2.5">Fast</option></select><div class="scr"><input id="mseek" type="range" min="0" max="1000" value="0" step="1" aria-label="Date"><output id="mdate"></output></div><button id="mreset">Reset view</button><button id="mgif">Save GIF</button><button id="mlist">My drives</button></div>
+<div class="cr">Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, OpenMapTiles, OpenFreeMap</div></div>
+<dialog id="dl" aria-labelledby="dh"><div class="dt"><b id="dh">My drives</b><button id="dx">Close</button></div><div id="ls"></div></dialog>
+<div id="load"><b>Getting ready</b><span id="msg">Unpacking the map</span></div>
 <script>/*THREE*/</script>
-<script id="data" type="text/plain">/*DATA*/</script>
+/*DATA*/
+<script>/*GIF*/</script>
+<script>/*MAPVIEW*/</script>
 <script>
-(async()=>{'use strict';
-const $=i=>document.getElementById(i),T=THREE,H=Math.hypot,PI=Math.PI,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),lp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+(()=>{'use strict';
+const $=i=>document.getElementById(i),META=JSON.parse($('meta').textContent);let ac=null;
+const unpack=async i=>{const b=Uint8Array.from(atob($(i).textContent.trim()),c=>c.charCodeAt(0));return JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text())};
+const fail=e=>{console.error(e);$('load').hidden=false;$('msg').textContent='Something went wrong: '+e.message+'. A current Chrome, Edge or Safari is needed.'};
+async function drive(index,next,sig){
+const T=THREE,H=Math.hypot,PI=Math.PI,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),lp=(a,b,t)=>a+(b-a)*t,ss=(a,b,x)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const rnd=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
-let D;try{const bin=Uint8Array.from(atob($('data').textContent.trim()),c=>c.charCodeAt(0));D=JSON.parse(await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text());$('data').remove()}catch(e){$('msg').textContent='This browser could not unpack the map. Try a current Chrome, Edge or Safari.';throw e}
+const D=await unpack('w'+index);if(sig.aborted)return;{const c=document.createElement('canvas');c.id='v';c.setAttribute('aria-label',"3D view from the driver's seat. Drag to look around.");$('vh').replaceChildren(c)}
 const CLS=['service','minor','tertiary','secondary','primary','trunk','motorway'],WD=[5,7,7.6,10.4,11,14.6,14.6],LN=[1,2,2,3,3,4,4];
 /* route */
 const N=D.rt.length,RT=D.rt.map(p=>({x:p[0]/10,z:p[1]/10,h:p[2]/10,c:p[3]>>2,r:p[3]>>1&1,o:p[3]&1}));const LEN=(N-1)*D.ST;
@@ -31,6 +45,9 @@ const at=(d,off=null)=>{d=cl(d,0,LEN-.01);const f=d/D.ST,i=Math.floor(f),t=f-i,g
  const tx=lp(p2.x-p0.x,p3.x-p1.x,t),tz=lp(p2.z-p0.z,p3.z-p1.z,t),l=H(tx,tz)||1,o=off===null?lp(lane[i],lane[Math.min(N-1,i+1)],t):off;return{x:cr('x')-tz/l*o,z:cr('z')+tx/l*o,y:cr('h'),tx:tx/l,tz:tz/l,i,sl:lp(p2.h-p0.h,p3.h-p1.h,t)/(2*D.ST)}};
 /* timing: monotone cubic through the recorded GPS times */
 const K=[];for(const[t,d,v]of D.mk)if(!K.length||(t>K.at(-1)[0]+.5&&d>=K.at(-1)[1]))K.push([t,d,v]);const sl=[],m=[];for(let i=0;i<K.length-1;i++)sl.push((K[i+1][1]-K[i][1])/(K[i+1][0]-K[i][0]));for(let i=0;i<K.length;i++){const a=sl[i-1]??sl[i],b=sl[i]??0;m.push(i==K.length-1||a*b<=0?0:Math.min(K[i][2]>=0?K[i][2]:2/(1/a+1/b),1.5*a,1.5*b))}
+
+/* keep the smoothed speed near what the GPS points support */
+const pk=i=>{const a=m[i],b=m[i+1],s=sl[i],q=6*s-3*a-3*b;let r=Math.max(a,b);if(q>0){const u=(6*s-4*a-2*b)/(2*q);if(u>0&&u<1)r=Math.max(r,a+u*(6*s-4*a-2*b)-3*u*u*(2*s-a-b))}return r};for(let k=0;k<12;k++)for(let i=0;i<sl.length;i++)if(pk(i)>Math.max(24,sl[i]*1.1))for(const j of[i,i+1]){const nb=Math.min(sl[j-1]??1e9,sl[j]??1e9);m[j]=Math.min(lp(m[j],sl[i],.5),3*nb)}
 const T0=K[0][0],T1=K.at(-1)[0];const dist=t=>{t=cl(t,T0,T1);let a=0,b=K.length-2;while(a<b){const c=(a+b+1)>>1;if(K[c][0]<=t)a=c;else b=c-1}const h=K[a+1][0]-K[a][0],u=(t-K[a][0])/h,u2=u*u,u3=u2*u;return{d:(2*u3-3*u2+1)*K[a][1]+(u3-2*u2+u)*h*m[a]+(3*u2-2*u3)*K[a+1][1]+(u3-u2)*h*m[a+1],v:Math.max(0,((6*u2-6*u)*K[a][1]+(3*u2-4*u+1)*h*m[a]+(6*u-6*u2)*K[a+1][1]+(3*u2-2*u)*h*m[a+1])/h)}};
 const timeAt=d=>{let a=T0,b=T1;for(let i=0;i<40;i++){const c=(a+b)/2;if(dist(c).d<d)a=c;else b=c}return a};
 /* real sun position */
@@ -101,7 +118,7 @@ function build(i){const c=D.ch[i],[ox,oz]=D.o[i],G=new T.Group;G.position.set(ox
  const tq=TQ.get(i);if(tq){const Bf=new Buf,ix=new Map,vt=(x,z)=>{const k=tk(x,z);let r=ix.get(k);if(r===undefined){const nx=(th(x-1,z)-th(x+1,z))/80,nz=(th(x,z-1)-th(x,z+1))/80,l=H(nx,1,nz);r=Bf.v(x*40-ox,th(x,z),z*40-oz,nx/l,1/l,nz/l,x*40/64,-z*40/64);ix.set(k,r)}return r};for(const[x,z]of tq){const a=vt(x,z),b=vt(x+1,z),c=vt(x,z+1),d=vt(x+1,z+1);Bf.x.push(a,c,b,b,c,d)}put(Bf.geo(),dM,0,0)}
  sc.add(G);live.set(i,{G,own})}
 const drop=i=>{const l=live.get(i);sc.remove(l.G);l.own.forEach(o=>o.dispose());live.delete(i)};
-let HQ=1,res=1,slow=0,cnt=0;const window_=d=>{const c=Math.floor(d/1000);return[Math.max(0,c-1),Math.min(D.ch.length-1,c+(HQ?5:3))]};
+let HQ=+$('q').value,res=1,slow=0,cnt=0;const window_=d=>{const c=Math.floor(d/1000);return[Math.max(0,c-1),Math.min(D.ch.length-1,c+(HQ?5:3))]};
 const stream=(d,all)=>{const[a,b]=window_(d);for(const i of[...live.keys()])if(i<a||i>b)drop(i);for(let i=Math.min(b,Math.floor(d/1000));i<=b;i++)if(!live.has(i)){build(i);if(!all)return}for(let i=a;i<=b;i++)if(!live.has(i)){build(i);if(!all)return}};
 /* traffic */
 const carG=join([[box(1.86,.62,4.5,0,.62,0),'#fff'],[box(1.8,.18,3.4,0,1,.1),'#fff'],[new T.CylinderGeometry(.98,1.24,.56,4,1).rotateY(PI/4).scale(.98,1,1.5).translate(0,1.34,.25),'#39434a'],[box(1.42,.06,1.75,0,1.62,.25),'#fff'],...[-1,1].flatMap(x=>[-1.4,1.4].map(z=>[new T.CylinderGeometry(.34,.34,.24,12).rotateZ(PI/2).translate(x*.86,.34,z),'#1c1c1e']))]),truckG=join([[box(2.4,2.5,2.2,0,1.9,-4.6),'#fff'],[box(2.42,.9,.1,0,2.4,-5.72),'#2f3a42'],[box(2.5,2.9,8.6,0,2.4,1),'#efe9dd'],[box(2.2,.4,11,0,.75,0),'#333'],...[-4.6,-.5,3.2,4.3].map(z=>[new T.CylinderGeometry(.5,.5,2.4,12).rotateZ(PI/2).translate(0,.5,z),'#1c1c1e'])]);
@@ -143,7 +160,7 @@ function screens(p,d,v,ms){let c=nav.c;const w=nav.W,h=nav.H;c.setTransform(1,0,
 const S={t:T0,play:!matchMedia('(prefers-reduced-motion: reduce)').matches,yaw:0,pitch:0,ty:0,tp:0,fr:0};let lastN=0,scT=0,stw=0,drag=null,man=false;
 const des=new T.Color(GREEN?'#93a65e':'#dca468'),urb=new T.Color(GREEN?'#a3a584':'#c9b696');
 function size(){const w=innerWidth,h=innerHeight;R.setPixelRatio(Math.min(devicePixelRatio,HQ?1.5:1)*res);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?80:60;cam.updateProjectionMatrix()}
-function frame(dt,force){const rate=+$('spd').value;if(S.play)S.t=Math.min(T1,S.t+dt*rate*(dist(S.t).v<.4?12:1));if(S.t>=T1&&S.play)setPlay(false);const{d,v}=dist(S.t),p=at(d),ms=D.start+S.t*1000,sd=S.play?dt*rate:0;stream(d,force);
+function frame(dt,force){const rate=+$('spd').value;if(S.play)S.t=Math.min(T1,S.t+dt*rate*(dist(S.t).v<.4?12:1));if(S.t>=T1&&S.play){setPlay(false);if(next>=0)$('play').textContent='Next part'}const{d,v}=dist(S.t),p=at(d),ms=D.start+S.t*1000,sd=S.play?dt*rate:0;stream(d,force);
  const el=light(ms);const den=lp(D.dens[Math.floor(d/1000)]||0,D.dens[Math.min(D.dens.length-1,Math.floor(d/1000)+1)]||0,d/1000%1);sandC.copy(des).lerp(urb,ss(20,260,den));
  const q=at(d+14),turn=Math.atan2(p.tx*q.tz-p.tz*q.tx,p.tx*q.tx+p.tz*q.tz);stw=force?-turn*5:lp(stw,-turn*5,1-Math.exp(-dt*6));spin.rotation.z=SD*cl(stw,-2.4,2.4);const now=performance.now()/1000,mv=S.play?cl(v/25,0,1):0;
  car.position.set(p.x,p.y+Math.sin(now*9)*.003*mv,p.z);car.rotation.set(Math.atan(p.sl)+Math.sin(now*2.3)*.0012*mv,Math.atan2(-p.tx,-p.tz),cl(turn*v*.012,-.03,.03),'YXZ');car.updateMatrixWorld();
@@ -153,12 +170,23 @@ function frame(dt,force){const rate=+$('spd').value;if(S.play)S.t=Math.min(T1,S.
  if((HQ&&S.fr%3==0&&Math.abs(S.yaw)<1.2)||force){cab.visible=false;mCam.position.copy(car.position).add(V(0,1.45,0));mCam.quaternion.copy(car.quaternion).multiply(Q.setFromAxisAngle(UP,PI));const sh=R.shadowMap.needsUpdate;R.shadowMap.needsUpdate=false;sky.position.copy(mCam.position);R.setRenderTarget(mRT);R.render(sc,mCam);R.setRenderTarget(null);R.shadowMap.needsUpdate=sh||!!force;sky.position.copy(cam.position);cab.visible=true}
  R.render(sc,cam);S.fr++;return{d,v,el}}
 const setPlay=b=>{S.play=b;$('play').textContent=b?'Pause':'Play'};const jump=d=>{S.t=timeAt(d);for(const t of tr){if(t.me)t.s=0;else t.ln=null}frame(0,true)};
-const CH=[[0,'Start']];for(let i=0;i<D.names.length;i++){const k=D.names[i][0]/100,len=((D.names[i+1]?.[0]??N)-D.names[i][0])/100;if(len>LEN/25000&&k-CH.at(-1)[0]>LEN/40000)CH.push([k,D.names[i][1]])}for(const[k,n]of CH)$('chap').add(new Option(n,k));
-$('play').onclick=()=>{if(S.t>=T1)jump(0);setPlay(!S.play)};$('chap').onchange=e=>jump(+e.target.value*1000);$('seek').oninput=e=>{man=true;S.t=timeAt(e.target.value/1000*LEN)};$('seek').onchange=()=>{man=false;jump($('seek').value/1000*LEN)};$('fwd').onclick=()=>{S.ty=S.tp=0};$('q').onchange=e=>{HQ=+e.target.value;R.shadowMap.enabled=!!HQ;dl.castShadow=!!HQ;size();frame(0,true)};
+$('chap').replaceChildren();const CH=[[0,'Start']];for(let i=0;i<D.names.length;i++){const k=D.names[i][0]/100,len=((D.names[i+1]?.[0]??N)-D.names[i][0])/100;if(len>LEN/25000&&k-CH.at(-1)[0]>LEN/40000)CH.push([k,D.names[i][1]])}for(const[k,n]of CH)$('chap').add(new Option(n,k));
+$('play').onclick=()=>{if(S.t>=T1){if($('play').textContent=='Next part'){open(next);return}jump(0)}setPlay(!S.play)};$('chap').onchange=e=>jump(+e.target.value*1000);$('seek').oninput=e=>{man=true;S.t=timeAt(e.target.value/1000*LEN)};$('seek').onchange=()=>{man=false;jump($('seek').value/1000*LEN)};$('fwd').onclick=()=>{S.ty=S.tp=0};$('q').onchange=e=>{HQ=+e.target.value;R.shadowMap.enabled=!!HQ;dl.castShadow=!!HQ;size();frame(0,true)};
 cv.onpointerdown=e=>{drag=[e.clientX,e.clientY,S.ty,S.tp];cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(drag){const k=2.4/Math.max(innerWidth,700);S.ty=cl(drag[2]+(e.clientX-drag[0])*k,-2.9,2.9);S.tp=cl(drag[3]+(e.clientY-drag[1])*k,-.8,.7)}};cv.onpointerup=cv.onpointercancel=()=>drag=null;
-addEventListener('keydown',e=>{if(/INPUT|SELECT|BUTTON/.test(e.target.tagName))return;if(e.key==' '){e.preventDefault();$('play').click()}if(e.key=='ArrowLeft')S.ty=cl(S.ty+.25,-2.9,2.9);if(e.key=='ArrowRight')S.ty=cl(S.ty-.25,-2.9,2.9)});addEventListener('resize',size);
-$('msg').textContent='Placing roads and buildings';await new Promise(r=>setTimeout(r,30));size();setPlay(S.play);const hp=new URLSearchParams(location.hash.slice(1));if(hp.has('paused'))setPlay(false);jump((+hp.get('km')||0)*1000);$('load').remove();
-window.__drive={S,jump,frame,R,dist,at,live,LEN,setPlay,RT};
-const loop=n=>{const dt=Math.min(.1,(n-lastN)/1000);lastN=n;R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=!!HQ&&S.fr%2==0;frame(dt);if(!document.hidden&&dt<.099){slow+=dt;if(++cnt==50){if(slow/50>.03&&res>.6){res*=.85;size()}slow=cnt=0}}requestAnimationFrame(loop)};requestAnimationFrame(n=>{lastN=n;requestAnimationFrame(loop)});
-})().catch(e=>{console.error(e);const m=document.getElementById('msg');if(m)m.textContent='Something went wrong while building the scene: '+e.message});
+addEventListener('keydown',e=>{if($('dl').open)return;if(/INPUT|SELECT|BUTTON/.test(e.target.tagName))return;if(e.key==' '){e.preventDefault();$('play').click()}if(e.key=='ArrowLeft')S.ty=cl(S.ty+.25,-2.9,2.9);if(e.key=='ArrowRight')S.ty=cl(S.ty-.25,-2.9,2.9)},{signal:sig});addEventListener('resize',size,{signal:sig});
+$('msg').textContent='Placing roads and buildings';await new Promise(r=>setTimeout(r,30));if(sig.aborted)return;R.shadowMap.enabled=!!HQ;dl.castShadow=!!HQ;size();setPlay(S.play);const hp=new URLSearchParams(location.hash.slice(1));if(hp.has('paused'))setPlay(false);jump((+hp.get('km')||0)*1000);$('load').hidden=true;
+window.__drive={index,S,jump,frame,R,dist,at,live,LEN,setPlay,RT};
+sig.addEventListener('abort',()=>{for(const i of[...live.keys()])drop(i);R.dispose();R.forceContextLoss()});const loop=n=>{if(sig.aborted)return;const dt=Math.min(.1,(n-lastN)/1000);lastN=n;R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=!!HQ&&S.fr%2==0;frame(dt);if(!document.hidden&&dt<.099){slow+=dt;if(++cnt==50){if(slow/50>.03&&res>.6){res*=.85;size()}slow=cnt=0}}requestAnimationFrame(loop)};requestAnimationFrame(n=>{lastN=n;requestAnimationFrame(loop)});
+}
+/* page shell: list of drives, map, switching between them */
+const local=(m,o)=>new Date(m.t0+m.offset*6e4).toLocaleString('en-GB',{timeZone:'UTC',...o}),dayOf=m=>local(m,{dateStyle:'short'});
+const title=m=>m.from===m.to?(m.from==='Near home'?'Round trip near home':'Around '+m.from):m.from+' to '+m.to;
+function open(i){ac?.abort();ac=new AbortController;if($('dl').open)$('dl').close();MapView.stop();$('mapui').hidden=true;$('drv').hidden=false;$('load').hidden=false;$('load').querySelector('b').textContent=title(META.drives[i]);$('msg').textContent='Building the road';const n=META.drives[i+1];drive(i,n&&dayOf(n)===dayOf(META.drives[i])?i+1:-1,ac.signal).catch(fail)}
+function home(){if(!META.map){$('dl').showModal();return}ac?.abort();ac=null;$('vh').replaceChildren();$('drv').hidden=true;$('mapui').hidden=false;$('load').hidden=true;MapView.start()}
+META.drives.forEach((m,i)=>{if(!i||dayOf(m)!==dayOf(META.drives[i-1])){const g=document.createElement('h2');g.textContent=local(m,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+Math.round(META.drives.filter(x=>dayOf(x)===dayOf(m)).reduce((a,x)=>a+x.km,0))+' km';$('ls').append(g)}const b=document.createElement('button'),s=document.createElement('span'),t=document.createElement('small');s.textContent=title(m);t.textContent=local(m,{hour:'2-digit',minute:'2-digit'})+', '+Math.round(m.km)+' km'+(m.gps<4?', approximate':'');b.append(s,t);b.onclick=()=>open(i);$('ls').append(b)});
+$('mlist').hidden=!META.drives.length;$('back').hidden=!META.map&&META.drives.length<2;$('back').textContent=META.map?'Map':'My drives';
+$('mlist').onclick=()=>$('dl').showModal();$('dx').onclick=()=>$('dl').close();$('back').onclick=home;
+window.__app={open,home,META,MapView};
+if(META.map)unpack('wmap').then(d=>{MapView.init(d);home()}).catch(fail);else open(0);
+})();
 </script></body></html>

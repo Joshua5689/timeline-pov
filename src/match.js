@@ -22,14 +22,18 @@ function eachCell(a, b, size, pad, f) {
 }
 
 class RoadGraph {
-  constructor(geo, tiles, dir, points) {
+  // cache (optional): a Map that keeps roads per tile between graphs that share a geo.
+  constructor(geo, tiles, dir, points, cache = new Map()) {
     const near = new Set();
     for (const p of points) for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) near.add(key(floor(p[0] / 400) + u, floor(p[1] / 400) + v));
     const roads = [];
     for (const [tx, ty] of tiles) {
-      const b = fs.readFileSync(path.join(dir, `${tx}_${ty}.pbf`));
-      if (!b.length) continue;
-      for (const r of roadsOf(geo, tx, ty, decode(b)))
+      const id = `${tx}_${ty}`;
+      if (!cache.has(id)) {
+        const b = fs.readFileSync(path.join(dir, `${id}.pbf`));
+        cache.set(id, b.length ? roadsOf(geo, tx, ty, decode(b)) : []);
+      }
+      for (const r of cache.get(id))
         if (CLASSES.indexOf(r.c) > 1 || r.g.some((p) => near.has(key(floor(p[0] / 400), floor(p[1] / 400))))) roads.push(r);
     }
     const segs = [];
@@ -213,7 +217,7 @@ function matchOnce(g, input) {
     add([u[0] + (v[0] - u[0]) * n.c.t, u[1] + (v[1] - u[1]) * n.c.t], e.a);
     marks.push({ t: found[i].p.t, d: len, v: found[i].p.v ?? -1, raw: !!found[i].p.raw, off: n.c.d });
   });
-  return { path: route, marks, len, used: found.map((f) => f.p) };
+  return { path: route, marks, len, jumps: chain.filter((n) => n.via === 'jump').length, used: found.map((f) => f.p) };
 }
 
 // Index of the hop with the most impossible detour or speed, or -1.
@@ -231,14 +235,14 @@ function worstHop(m) {
   return at;
 }
 
-function matchDrive(drive, geo, tiles, dir) {
+function matchDrive(drive, geo, tiles, dir, cache) {
   const input = [];
   for (const p of drive.points) {
     const xy = geo.project(...p.ll);
     const l = input.at(-1);
     if (!l || hypot(xy[0] - l.xy[0], xy[1] - l.xy[1]) > 40) input.push({ ...p, t: (p.t - drive.start) / 1000, xy });
   }
-  const g = new RoadGraph(geo, tiles, dir, input.map((p) => p.xy));
+  const g = new RoadGraph(geo, tiles, dir, input.map((p) => p.xy), cache);
   let best = matchOnce(g, input);
   // A stray point can force a long detour. Drop it when that clearly shortens the trip.
   for (let round_ = 0; best && round_ < 14 && best.used.length > 5; round_++) {

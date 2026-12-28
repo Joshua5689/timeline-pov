@@ -4,6 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { createGeo } = require('./geo');
 const RADIUS = 950;
 
 function secret(dir) {
@@ -26,4 +27,13 @@ function circles(places, geo, key) {
 }
 const hidden = (p, masks) => masks.some((m) => Math.hypot(p[0] - m.x, p[1] - m.z) < m.r);
 
-module.exports = { secret, circles, hidden, RADIUS };
+// A quick test for one latitude/longitude, using the same circles.
+function hider(places, key) {
+  const masks = places.map((ll) => {
+    const geo = createGeo(...ll);
+    return { geo, circle: circles([ll], geo, key) };
+  });
+  return (ll) => masks.some((m) => hidden(m.geo.project(...ll), m.circle));
+}
+
+module.exports = { secret, circles, hidden, hider, RADIUS };
