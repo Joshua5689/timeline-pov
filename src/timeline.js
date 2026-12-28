@@ -28,6 +28,8 @@ function parse(json) {
   const rough = [];
   const homes = [];
   const activities = [];
+  const visits = [];
+  const moves = [];
   for (const s of segments) {
     const start = Date.parse(s.startTime);
     for (const p of s.timelinePath || []) {
@@ -40,19 +42,32 @@ function parse(json) {
       const ll = latLng(top.placeLocation?.latLng || top.placeLocation);
       if (ll && !homes.some((h) => metres(h, ll) < 150)) homes.push(ll);
     }
+    const offset = s.startTimeTimezoneUtcOffsetMinutes ?? offsetOf(s.startTime || '');
+    if (top && !+(s.visit.hierarchyLevel || 0)) {
+      const ll = latLng(top.placeLocation?.latLng || top.placeLocation);
+      if (ll) visits.push({ start, end: Date.parse(s.endTime), offset, ll });
+    }
     const a = s.activity;
+    if (a && /train|subway|tram|bus|ferry|flying/i.test(a.topCandidate?.type || '')) {
+      const from = latLng(a.start?.latLng || a.start);
+      const to = latLng(a.end?.latLng || a.end);
+      if (from && to) moves.push({ start, end: Date.parse(s.endTime), offset, from, to });
+    }
     if (a && /passenger.vehicle/i.test(a.topCandidate?.type || '')) {
       const from = latLng(a.start?.latLng || a.start);
       const to = latLng(a.end?.latLng || a.end);
-      if (from && to) activities.push({ start, end: Date.parse(s.endTime), offset: s.startTimeTimezoneUtcOffsetMinutes ?? offsetOf(s.startTime), km: a.distanceMeters / 1000, from, to });
+      if (from && to) activities.push({ start, end: Date.parse(s.endTime), offset, km: a.distanceMeters / 1000, from, to });
     }
   }
   const byTime = (a, b) => a.t - b.t;
   precise.sort(byTime);
   rough.sort(byTime);
-  const drives = activities.sort((a, b) => a.start - b.start).flatMap((a) => split(a, pointsOf(a, precise, rough)));
+  const all = activities.sort((a, b) => a.start - b.start).flatMap((a) => split(a, pointsOf(a, precise, rough)));
+  // Very short hops stay out of the list, but the map still shows them.
+  const drives = all.filter((d) => d.km >= 3);
   drives.forEach((d, i) => (d.id = i + 1));
-  return { drives, homes };
+  for (const m of moves) m.points = pointsOf(m, precise, rough);
+  return { drives, all, homes, visits, moves };
 }
 
 function pointsOf(a, precise, rough) {
@@ -61,6 +76,10 @@ function pointsOf(a, precise, rough) {
   // Path points are often rounded to the minute, so use them only where precise GPS is missing.
   const fill = rough.filter((p) => inside(p) && !gps.some((q) => Math.abs(q.t - p.t) < 75000));
   let list = [{ t: a.start, ll: a.from, end: 1 }, ...[...gps, ...fill].sort((x, y) => x.t - y.t), { t: a.end, ll: a.to, end: 1 }];
+  // The export sometimes gives a start or end far from where the GPS was at that moment.
+  const clash = (p, q) => q.raw && metres(p.ll, q.ll) > 1000 + 60 * (Math.abs(q.t - p.t) / 1000);
+  if (list.length > 3 && clash(list[0], list[1])) list.shift();
+  if (list.length > 3 && clash(list.at(-1), list.at(-2))) list.pop();
   // Drop glitches that jump far away and straight back.
   list = list.filter((p, i) => {
     if (!i || i === list.length - 1) return true;
@@ -87,7 +106,7 @@ function split(a, points) {
       for (let i = 1; i < list.length; i++) len += metres(list[i - 1].ll, list[i].ll);
       return { start: list[0].t, end: list.at(-1).t, offset: a.offset, km: parts.length === 1 && a.km ? a.km : len / 1000, gps: list.filter((p) => p.raw).length, points: list };
     })
-    .filter((d) => d.points.length > 1 && d.km >= 3);
+    .filter((d) => d.points.length > 1);
 }
 
 module.exports = { parse, latLng, metres };

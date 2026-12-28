@@ -19,11 +19,12 @@ function createGeo(lat0, lon0) {
   return { lat0, lon0, project, unproject, fromTile, tileAt };
 }
 
-function tileOf(lat, lon) {
+function tileOf(lat, lon, zoom = ZOOM) {
+  const n = 2 ** zoom;
   const r = lat * rad;
   return [
-    Math.floor(((lon + 180) / 360) * TILES),
-    Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * TILES),
+    Math.floor(((lon + 180) / 360) * n),
+    Math.floor(((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * n),
   ];
 }
 

@@ -1,8 +1,8 @@
 {
   "name": "timeline-pov",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Relive drives from your Google Timeline in 3D, from the driver's seat.",
+  "description": "Relive your Google Timeline from above and in 3D, from the driver's seat.",
   "license": "MIT",
   "bin": { "timeline-pov": "src/cli.js" },
   "engines": { "node": ">=20" },
