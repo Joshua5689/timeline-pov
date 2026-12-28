@@ -1,0 +1,71 @@
+'use strict';
+// Builds the 3D world data (roads, bridges, buildings, land, trees) around a leg.
+const fs=require('fs'),path=require('path');const {decode}=require('./mvt'),{roadsOf}=require('./roads');
+function buildWorld(R,geo,tiles,dir,cfg){const RAW=[],green=cfg.land!=='desert';
+const W={motorway:14.6,trunk:14.6,primary:11,secondary:10.4,tertiary:7.6,minor:7,service:5};const wid=(c,r)=>r?7:W[c];
+const hyp=Math.hypot,ss=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)},rnd=(a,b=0)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)};
+// resample + smooth route (10 m)
+const L=R.path.at(-1).d,ST=10,RN=Math.floor(L/ST)+1;let k=0;let rt=[];for(let i=0;i<RN;i++){const d=i*ST;while(k<R.path.length-2&&R.path[k+1].d<d)k++;const a=R.path[k],b=R.path[k+1],t=(d-a.d)/(b.d-a.d||1);rt.push({x:a.p[0]+(b.p[0]-a.p[0])*t,z:a.p[1]+(b.p[1]-a.p[1])*t,c:b.c,r:b.ramp,br:b.br=='bridge',tn:b.br=='tunnel',ow:b.ow})}
+for(let it=0;it<3;it++)rt=rt.map((p,i)=>i&&i<RN-1?{...p,x:(rt[i-1].x+2*p.x+rt[i+1].x)/4,z:(rt[i-1].z+2*p.z+rt[i+1].z)/4}:p);
+const elev=(n,st,isb)=>{const h=new Float32Array(n),d=new Float32Array(n).fill(1e9);let l=1e9;for(let i=0;i<n;i++){l=isb(i)?0:l+st;d[i]=l}l=1e9;for(let i=n-1;i>=0;i--){l=isb(i)?0:l+st;d[i]=Math.min(d[i],l);h[i]=6.8*ss(1-(d[i]-10)/150)}return h};
+const rh=elev(RN,ST,i=>rt[i].br);
+const G=new Map(),GC=100;rt.forEach((p,i)=>{const q=Math.floor(p.x/GC)+','+Math.floor(p.z/GC);(G.get(q)||G.set(q,[]).get(q)).push(i)});
+const G2=new Map();for(const[q,l]of G){const[x,z]=q.split(',').map(Number);G2.set(x*1e6+z,l)}const CO=new Set();for(const p of rt)for(let u=-3;u<=3;u++)for(let v=-3;v<=3;v++)CO.add((Math.floor(p.x/400)+u)*1e6+Math.floor(p.z/400)+v);
+const near=(x,z,rad)=>{if(!CO.has(Math.floor(x/400)*1e6+Math.floor(z/400)))return[rad,-1];const c=Math.ceil(rad/GC),X=Math.floor(x/GC),Z=Math.floor(z/GC);let b=rad,bi=-1;for(let q=0;q<=c;q++){if(bi>=0&&b<=(q-1)*GC)break;for(let u=-q;u<=q;u++)for(let v=-q;v<=q;v+=(u==-q||u==q)?1:2*q||1){const l=G2.get((X+u)*1e6+Z+v);if(l)for(const i of l){const d=hyp(rt[i].x-x,rt[i].z-z);if(d<b){b=d;bi=i}}}}return[b,bi]};
+const inTile=new Set(),wide=new Set();for(const p of rt)for(const u of[-1e3,0,1e3])for(const v of[-1e3,0,1e3]){inTile.add(geo.tileAt(p.x+u,p.z+v).join('_'))}for(const q of inTile){const[x,y]=q.split('_').map(Number);for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)wide.add((x+u)+'_'+(y+v))}
+const area=g=>{let a=0;for(let i=0,j=g.length-1;i<g.length;j=i++)a+=g[j][0]*g[i][1]-g[i][0]*g[j][1];return a/2};
+const simp=(g,e)=>{if(g.length<3)return g;let m=0,k=0;const a=g[0],b=g.at(-1),dx=b[0]-a[0],dy=b[1]-a[1],l=hyp(dx,dy);for(let i=1;i<g.length-1;i++){const d=l>.01?Math.abs((g[i][0]-a[0])*dy-(g[i][1]-a[1])*dx)/l:hyp(g[i][0]-a[0],g[i][1]-a[1]);if(d>m){m=d;k=i}}return m>e?simp(g.slice(0,k+1),e).slice(0,-1).concat(simp(g.slice(k),e)):[a,b]};
+const B=[],SK=[],GR=[],WA=[],NM=[],PL=[];
+for(const[tx,ty]of tiles){const b=fs.readFileSync(path.join(dir,tx+'_'+ty+'.pbf'));if(!b.length)continue;const D=decode(b),cor=inTile.has(tx+'_'+ty),P=g=>g.map(p=>geo.fromTile(tx,ty,p[0],p[1]));
+ for(const w of D.building||[])for(const g0 of w.G){if(g0.length<4)continue;const cx=g0.reduce((a,p)=>a+p[0],0)/g0.length,cy=g0.reduce((a,p)=>a+p[1],0)/g0.length;if(cx<0||cx>=1||cy<0||cy>=1)continue;const h=w.T.render_height||5;if(!cor&&h<110)continue;
+   let g=P(g0);if(area(g)<=0)continue;/* outer rings only */const A=area(g);if(A<25)continue;const c=[g.reduce((a,p)=>a+p[0],0)/g.length,g.reduce((a,p)=>a+p[1],0)/g.length];g=simp(g.concat([g[0]]),.6);g.pop();if(g.length<3)continue;const[d,i]=near(c[0],c[1],h>60?1000:h>25?800:520);const o={g,h,m:w.T.render_min_height||0,A};if(i>=0){if(Math.min(...g.map(p=>near(p[0],p[1],40)[0]))<(rt[i].c=='motorway'?11:8)&&o.m<5)continue;o.i=i;o.d=d;B.push(o)}else if(h>=110&&A>150){SK.push(o)}}
+ if(wide.has(tx+'_'+ty)&&D.place)for(const w of D.place)for(const g of w.G)PL.push({n:w.T['name:en']||w.T.name_en||w.T['name:latin']||w.T.name,c:w.T.class,p:P(g)[0]});
+ if(!cor)continue;for(const q of roadsOf(geo,tx,ty,D))RAW.push(q);
+ for(const w of[...(D.landcover||[]),...(D.park||[])])if(w.ty==3&&/grass|wood|farmland|golf|park/.test((w.T.class||'')+(w.T.subclass||''))&&(green||!/scrub|heath|national|nature|protected|area/.test((w.T.class||'')+(w.T.subclass||''))))for(const g of w.G){const q=P(g);if(area(q)>200){const s=simp(q.concat([q[0]]),2);s.pop();if(s.length>2)GR.push(s)}}
+ for(const w of D.water||[])if(w.ty==3)for(const g of w.G){const q=P(g);if(area(q)>300){const s=simp(q.concat([q[0]]),2);s.pop();if(s.length>2)WA.push(s)}}
+ for(const w of D.transportation_name||[])if(w.ty==2)for(const g of w.G)NM.push({n:w.T['name:en']||w.T.name_en||w.T['name:latin']||'',r:w.T.ref||'',g:P(g)});
+}
+
+// roads: corridor filter, cut parts that are the route itself, merge
+let RD=RAW.filter(r=>W[r.c]&&r.br!='tunnel');const lim=r=>({motorway:900,trunk:900,primary:800,secondary:700,tertiary:450,minor:260,service:140})[r.c];
+const pcs=[];for(const r of RD){if(!r.g.some(p=>near(p[0],p[1],900)[1]>=0))continue;const q=[r.g[0]];for(let i=1;i<r.g.length;i++){const a=r.g[i-1],b=r.g[i],n=Math.max(1,Math.ceil(hyp(b[0]-a[0],b[1]-a[1])/15));for(let j=1;j<=n;j++)q.push([a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n])}
+ let run=[];const fl=()=>{if(run.length>1)pcs.push({c:r.c,ramp:r.ramp,ow:r.ow,br:r.br=='bridge',la:r.la,g:run});run=[]};for(const p of q){const d=near(p[0],p[1],lim(r))[0];if(d>=lim(r)){fl();continue}let on=false;if(d<7){const i=near(p[0],p[1],7)[1];let m=9;for(const j of[i-1,i]){const a=rt[j],b=rt[j+1];if(!a||!b)continue;const dx=b.x-a.x,dz=b.z-a.z,t=Math.max(0,Math.min(1,((p[0]-a.x)*dx+(p[1]-a.z)*dz)/(dx*dx+dz*dz)));m=Math.min(m,hyp(a.x+dx*t-p[0],a.z+dz*t-p[1]))}on=m<1.6}if(on)fl();else run.push(p)}fl()}
+const ek=p=>Math.round(p[0]/3)+','+Math.round(p[1]/3),st=new Map();pcs.forEach((p,i)=>{const q=ek(p.g[0]);(st.get(q)||st.set(q,[]).get(q)).push(i)});const used=new Uint8Array(pcs.length),MR=[];const hasPrev=new Uint8Array(pcs.length);const nxt=p=>{const e=p.g.at(-1),a=p.g.at(-2),X=Math.round(e[0]/3),Z=Math.round(e[1]/3);let b=-1,bs=.8;for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(const j of st.get((X+u)+','+(Z+v))||[]){const q=pcs[j];if(used[j]||q===p||q.c!=p.c||q.ramp!=p.ramp||q.ow!=p.ow)continue;const f=q.g[0],s=q.g[1];if(hyp(f[0]-e[0],f[1]-e[1])>3)continue;const c=((e[0]-a[0])*(s[0]-f[0])+(e[1]-a[1])*(s[1]-f[1]))/(hyp(e[0]-a[0],e[1]-a[1])*hyp(s[0]-f[0],s[1]-f[1])||1);if(c>bs){bs=c;b=j}}return b};
+pcs.forEach((p,i)=>{const j=nxt(p);if(j>=0)hasPrev[j]=1});for(const pass of[0,1])pcs.forEach((p,i)=>{if(used[i]||(!pass&&hasPrev[i]))return;used[i]=1;const g=p.g.slice(),bf=p.g.map(()=>p.br?Math.max(1,p.la):0);let c=p,j;while((j=nxt(c))>=0){used[j]=1;c=pcs[j];for(const q of c.g.slice(1)){g.push(q);bf.push(c.br?Math.max(1,c.la):0)}}MR.push({...p,g,bf})});
+for(const r of MR){const n=r.g.length;const d=new Float32Array(n).fill(1e9),lv=new Uint8Array(n);let l=1e9,q=0;for(let i=0;i<n;i++){if(r.bf[i]){l=0;q=r.bf[i]}else if(i)l+=hyp(r.g[i][0]-r.g[i-1][0],r.g[i][1]-r.g[i-1][1]);d[i]=l;lv[i]=q}l=1e9;for(let i=n-1;i>=0;i--){if(r.bf[i]){l=0;q=r.bf[i]}else if(i<n-1)l+=hyp(r.g[i][0]-r.g[i+1][0],r.g[i][1]-r.g[i+1][1]);if(l<d[i]){d[i]=l;lv[i]=q}}r.h=Array.from(d,(v,i)=>6.8*Math.min(3,lv[i]||1)*ss(1-(v-10)/150))}
+
+// names
+const ng=new Map();for(const w of NM)for(let i=1;i<w.g.length;i++){const a=w.g[i-1],b=w.g[i],n=Math.ceil(hyp(b[0]-a[0],b[1]-a[1])/20);for(let j=0;j<=n;j++){const x=a[0]+(b[0]-a[0])*j/n,z=a[1]+(b[1]-a[1])*j/n,q=Math.floor(x/25)+','+Math.floor(z/25);(ng.get(q)||ng.set(q,[]).get(q)).push([x,z,w])}}
+let nm=rt.map(p=>{let b=16,w=null;const X=Math.floor(p.x/25),Z=Math.floor(p.z/25);for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(const q of ng.get((X+u)+','+(Z+v))||[]){const d=hyp(q[0]-p.x,q[1]-p.z);if(d<b){b=d;w=q[2]}}return w?[w.r,w.n].filter(Boolean).join(' · '):''});
+const names=[];for(let i=0;i<RN;){let j=i;while(j<RN&&nm[j]==nm[i])j++;if(j-i>=35&&nm[i]&&names.at(-1)?.[1]!=nm[i])names.push([i,nm[i]]);i=j}
+const plc=PL.filter(p=>/suburb|quarter|neighbourhood|town|city|village/.test(p.c)&&p.n);const places=[];for(let i=0;i<RN;i+=30){let b=1e9,n='';for(const p of plc){const d=hyp(p.p[0]-rt[i].x,p.p[1]-rt[i].z)/(p.c=='town'?1.6:p.c=='city'?1:1);if(d<b){b=d;n=p.n}}if(b<3500&&places.at(-1)?.[1]!=n)places.push([i,n]);else if(b>=3500&&places.at(-1)?.[1]!='Open country')places.push([i,'Open country'])}
+// chunks
+const CN=Math.ceil(RN/100),ch=Array.from({length:CN},()=>({b:[],r:[],g:[],w:[],t:[]}));const ci=i=>Math.min(CN-1,Math.floor(i/100));const den=new Float32Array(CN);for(const b of B){ch[ci(b.i)].b.push(b);den[ci(b.i)]++}
+const dens=Array.from(den,(_,i)=>{let s=0,n=0;for(let j=i-1;j<=i+1;j++)if(j>=0&&j<CN){s+=den[j];n++}return s/n});
+// occupancy & dunes
+const C=40,occ=new Map();const mark=(x,z,r)=>{const n=Math.ceil(r/C);for(let u=-n;u<=n;u++)for(let v=-n;v<=n;v++)occ.set((Math.round(x/C)+u)+','+(Math.round(z/C)+v),0)};
+rt.forEach(p=>mark(p.x,p.z,45));for(const r of MR)for(let i=0;i<r.g.length;i+=2)mark(r.g[i][0],r.g[i][1],r.h[i]>.5?41:30);for(const b of B)for(const p of b.g)mark(p[0],p[1],30);for(const s of[...GR,...WA])for(let i=0;i<s.length;i++){const a=s[i],b=s[(i+1)%s.length],n=Math.ceil(hyp(b[0]-a[0],b[1]-a[1])/30)||1;for(let j=0;j<n;j++)mark(a[0]+(b[0]-a[0])*j/n,a[1]+(b[1]-a[1])*j/n,30)}
+const pip=(x,z,g)=>{let c=false;for(let i=0,j=g.length-1;i<g.length;j=i++)if((g[i][1]>z)!=(g[j][1]>z)&&x<(g[j][0]-g[i][0])*(z-g[i][1])/(g[j][1]-g[i][1])+g[i][0])c=!c;return c};
+for(const s of[...GR,...WA]){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of s){a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1])}for(let x=Math.ceil(a/C);x*C<b;x++)for(let z=Math.ceil(c/C);z*C<d;z++)if(pip(x*C,z*C,s))occ.set(x+','+z,0)}
+let fr=[...occ.keys()];for(let l=1;l<=5;l++){const nf=[];for(const q of fr){const[x,z]=q.split(',').map(Number);for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]]){const w=(x+u)+','+(z+v);if(!occ.has(w)){occ.set(w,l);nf.push(w)}}}fr=nf}
+const vn=(x,z)=>{const X=Math.floor(x),Z=Math.floor(z),f=ss(x-X),g=ss(z-Z),r=(a,b)=>rnd(a,b);return(r(X,Z)*(1-f)+r(X+1,Z)*f)*(1-g)+(r(X,Z+1)*(1-f)+r(X+1,Z+1)*f)*g};
+const done=new Set(),TV=[];for(let i=0;i<RN;i+=8){const X=Math.round(rt[i].x/C),Z=Math.round(rt[i].z/C);for(let u=-25;u<=25;u++)for(let v=-25;v<=25;v++){const q=(X+u)+','+(Z+v);if(done.has(q))continue;done.add(q);const o=occ.has(q)?occ.get(q):6;if(!o)continue;const x=(X+u)*C,z=(Z+v)*C,[d,j]=near(x,z,1000);if(j<0)continue;const D=dens[ci(j)],amp=D<8?15:D<40?6:1.2;const h=amp*ss(o/5)*(.15+Math.pow(vn(x/230+z/700,z/330),1.5)+.35*vn(x/95,z/120))*ss((1000-d)/120);if(h>.15)TV.push([X+u,Z+v,Math.min(255,Math.round(h*10)),ci(j)])}}
+const free=(x,z)=>{const o=occ.get(Math.round(x/C)+','+Math.round(z/C));return o===undefined||o>0};
+// vegetation: 0 palm 1 round tree 2 desert shrub
+const veg=(x,z,t)=>{const[d,i]=near(x,z,420);if(i>=0&&d>(rt[i].c=='motorway'?15:10))ch[ci(i)].t.push([x,z,t])};let sd=1;
+for(const s of GR){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const p of s){a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1])}const n=Math.min(140,(b-a)*(d-c)/420);for(let i=0;i<n;i++){const x=a+rnd(sd++)*(b-a),z=c+rnd(sd++)*(d-c);if(pip(x,z,s)&&near(x,z,420)[1]>=0)veg(x,z,!green&&rnd(sd++)<.45?0:1)}}
+for(let i=0;i<RN;i++){const D=dens[ci(i)];if(D<30){for(let j=0;j<2;j++){const x=rt[i].x+(rnd(sd++)-.5)*620,z=rt[i].z+(rnd(sd++)-.5)*620;if(free(x,z))veg(x,z,rnd(sd++)<(green?.4:.86)?2:1)}}else if(i%3==0&&rt[i].c!='motorway'&&i<RN-1){const a=rt[i],b=rt[i+1],l=hyp(b.x-a.x,b.z-a.z),w=wid(a.c,a.r)/2+2.6;for(const s of[-1,1])veg(a.x-(b.z-a.z)/l*w*s*1.0,a.z+(b.x-a.x)/l*w*s,green?1:0)}}
+// remove vegetation on roads
+const rg=new Map();for(const r of MR)for(let i=0;i<r.g.length;i++){const p=r.g[i],q=Math.floor(p[0]/20)+','+Math.floor(p[1]/20);(rg.get(q)||rg.set(q,[]).get(q)).push([p[0],p[1],wid(r.c,r.ramp)/2+2.5])}
+const onroad=(x,z)=>{const X=Math.floor(x/20),Z=Math.floor(z/20);for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(const p of rg.get((X+u)+','+(Z+v))||[])if(hyp(p[0]-x,p[1]-z)<Math.max(p[2],8))return true;return false};let vt=0;for(const c of ch){c.t=c.t.filter(t=>!onroad(t[0],t[1]));vt+=c.t.length}
+// roads into chunks (split), traffic lines
+const TL=[];for(const r of MR){let l=0;for(let i=1;i<r.g.length;i++)l+=hyp(r.g[i][0]-r.g[i-1][0],r.g[i][1]-r.g[i-1][1]);const keep=[0];const sg=simp(r.g,.35),set=new Set(sg);r.g.forEach((p,i)=>{if(i&&(set.has(p)||i==r.g.length-1||((r.h[i]>.05||r.h[i-1]>.05)&&i%2==0)))keep.push(i)});r.k=keep;if(r.ow==1&&!r.ramp&&/motorway|trunk|primary/.test(r.c)&&l>700)TL.push(keep.map(i=>[r.g[i][0],r.g[i][1],r.h[i]]));
+ let cur=-1,run=[];const id=['service','minor','tertiary','secondary','primary','trunk','motorway'].indexOf(r.c);const fl=()=>{if(run.length>1)ch[cur].r.push([id,r.ramp?1:0,r.ow?1:0,...run.flatMap(i=>[r.g[i][0],r.g[i][1],r.h[i]])])};for(const i of keep){const j=near(r.g[i][0],r.g[i][1],900)[1],q=j<0?cur:ci(j);if(cur<0)cur=q<0?0:q;run.push(i);if(q!=cur&&q>=0){fl();run=[i];cur=q}}fl()}
+for(const s of GR){let b=1e9,bi=-1;for(const p of s){const[d,i]=near(p[0],p[1],800);if(i>=0&&d<b){b=d;bi=i}}if(bi>=0)ch[ci(bi)].g.push(s)}for(const s of WA){let b=1e9,bi=-1;for(const p of s){const[d,i]=near(p[0],p[1],900);if(i>=0&&d<b){b=d;bi=i}}if(bi>=0)ch[ci(bi)].w.push(s)}
+// encode: chunk-local decimetres
+const e1=v=>Math.round(v*10);const out={L,ST,o:[],start:R.start,geo:{lat:geo.lat0,lon:geo.lon0,offset:R.offset},land:cfg.land,left:cfg.left,rt:rt.map((p,i)=>[e1(p.x),e1(p.z),e1(rh[i]),['service','minor','tertiary','secondary','primary','trunk','motorway'].indexOf(p.c)*4+(p.r?2:0)+(p.ow?1:0)]),mk:R.mk.map(m=>[+m[0].toFixed(1),+m[1].toFixed(1),m[2]]),names,places,dens:dens.map(Math.round),ch:[],tv:[],C};
+ch.forEach((c,i)=>{const o=rt[Math.min(RN-1,i*100+50)];const ox=Math.round(o.x),oz=Math.round(o.z);out.o.push([ox,oz]);const fl=g=>g.flatMap(p=>[e1(p[0]-ox),e1(p[1]-oz)]);out.ch.push({b:c.b.map(b=>[e1(b.h),e1(b.m),...fl(b.g)]),r:c.r.map(r=>[r[0],r[1],r[2],...r.slice(3).map((v,j)=>e1(j%3==0?v-ox:j%3==1?v-oz:v))]),g:c.g.map(fl),w:c.w.map(fl),t:c.t.map(t=>[e1(t[0]-ox),e1(t[1]-oz),t[2]])})});
+out.sk=SK.map(b=>[e1(b.h),e1(b.m),...b.g.flatMap(p=>[Math.round(p[0]),Math.round(p[1])])]);out.tv=TV;out.tl=TL.map(l=>l.map(p=>p.map(v=>+v.toFixed(1))));
+
+return out}
+module.exports={buildWorld};

@@ -1,0 +1,285 @@
+{
+ "semanticSegments": [
+  {
+   "startTime": "2026-03-14T18:05:00.000-07:00",
+   "endTime": "2026-03-14T18:27:47.642-07:00",
+   "startTimeTimezoneUtcOffsetMinutes": -420,
+   "activity": {
+    "start": {
+     "latLng": "35.792009°, -115.319893°"
+    },
+    "end": {
+     "latLng": "36.114779°, -115.172770°"
+    },
+    "distanceMeters": 40563,
+    "topCandidate": {
+     "type": "IN_PASSENGER_VEHICLE",
+     "probability": 1
+    }
+   }
+  }
+ ],
+ "rawSignals": [
+  {
+   "position": {
+    "LatLng": "35.792009°, -115.319893°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:05:00.000Z",
+    "speedMetersPerSecond": 0
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.799982°, -115.314064°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:05:35.134Z",
+    "speedMetersPerSecond": 29.2
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.815494°, -115.302634°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:06:43.127Z",
+    "speedMetersPerSecond": 29.4
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.824671°, -115.295668°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:07:22.256Z",
+    "speedMetersPerSecond": 31.1
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.835630°, -115.283254°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:08:18.584Z",
+    "speedMetersPerSecond": 28.4
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.848448°, -115.268534°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:09:20.235Z",
+    "speedMetersPerSecond": 31.5
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.867532°, -115.246569°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:10:53.484Z",
+    "speedMetersPerSecond": 31.5
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.880360°, -115.231824°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:11:55.993Z",
+    "speedMetersPerSecond": 31.5
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.889061°, -115.222299°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:12:39.130Z",
+    "speedMetersPerSecond": 29.3
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.906873°, -115.209650°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:13:53.594Z",
+    "speedMetersPerSecond": 30.8
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.916689°, -115.202642°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:14:35.754Z",
+    "speedMetersPerSecond": 30
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.929374°, -115.193667°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:15:30.382Z",
+    "speedMetersPerSecond": 29.4
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.937969°, -115.187622°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:16:07.542Z",
+    "speedMetersPerSecond": 29.7
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.947194°, -115.182754°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:16:44.423Z",
+    "speedMetersPerSecond": 30
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.959024°, -115.181680°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:17:27.929Z",
+    "speedMetersPerSecond": 31.1
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.970766°, -115.181374°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:18:11.892Z",
+    "speedMetersPerSecond": 29.7
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.983960°, -115.180806°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:18:59.025Z",
+    "speedMetersPerSecond": 30.5
+   }
+  },
+  {
+   "position": {
+    "LatLng": "35.995763°, -115.180572°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:19:42.197Z",
+    "speedMetersPerSecond": 31.4
+   }
+  },
+  {
+   "position": {
+    "LatLng": "36.007820°, -115.180321°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:20:26.081Z",
+    "speedMetersPerSecond": 29.2
+   }
+  },
+  {
+   "position": {
+    "LatLng": "36.017975°, -115.180362°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:21:04.250Z",
+    "speedMetersPerSecond": 30
+   }
+  },
+  {
+   "position": {
+    "LatLng": "36.031359°, -115.180628°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:21:54.387Z",
+    "speedMetersPerSecond": 28.6
+   }
+  },
+  {
+   "position": {
+    "LatLng": "36.049077°, -115.180653°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:22:57.039Z",
+    "speedMetersPerSecond": 31.5
+   }
+  },
+  {
+   "position": {
+    "LatLng": "36.060907°, -115.180618°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:23:40.414Z",
+    "speedMetersPerSecond": 29.2
+   }
+  },
+  {
+   "position": {
+    "LatLng": "36.071348°, -115.180583°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:24:19.808Z",
+    "speedMetersPerSecond": 28.6
+   }
+  },
+  {
+   "position": {
+    "LatLng": "36.084601°, -115.180614°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:25:07.487Z",
+    "speedMetersPerSecond": 31.4
+   }
+  },
+  {
+   "position": {
+    "LatLng": "36.097772°, -115.180521°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:25:53.887Z",
+    "speedMetersPerSecond": 31.8
+   }
+  },
+  {
+   "position": {
+    "LatLng": "36.110273°, -115.180468°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:26:40.450Z",
+    "speedMetersPerSecond": 29.5
+   }
+  },
+  {
+   "position": {
+    "LatLng": "36.114694°, -115.177689°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:27:18.108Z",
+    "speedMetersPerSecond": 16.5
+   }
+  },
+  {
+   "position": {
+    "LatLng": "36.114779°, -115.172770°",
+    "accuracyMeters": 5,
+    "source": "GPS",
+    "timestamp": "2026-03-15T01:27:47.642Z",
+    "speedMetersPerSecond": 0
+   }
+  }
+ ]
+}

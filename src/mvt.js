@@ -1,0 +1,7 @@
+'use strict';
+// Small Mapbox Vector Tile decoder.
+const zlib=require('zlib');
+class R{constructor(b,p=0,e=b.length){this.b=b;this.p=p;this.e=e}v(){let r=0,m=1,x;do{x=this.b[this.p++];r+=(x&127)*m;m*=128}while(x>127);return r}sub(){const l=this.v(),q=new R(this.b,this.p,this.p+l);this.p+=l;return q}str(){const s=this.sub();return this.b.toString('utf8',s.p,s.e)}skip(w){if(w==0)this.v();else if(w==2){const l=this.v();this.p+=l}else this.p+=w==5?4:8}}
+exports.decode=function(b){if(b[0]==31)b=zlib.gunzipSync(b);const L={};const r=new R(b);while(r.p<r.e){r.v();const l=r.sub();let name='',F=[],K=[],V=[],ext=4096;
+ while(l.p<l.e){const t=l.v(),k=t>>3,w=t&7;if(k==1)name=l.str();else if(k==2)F.push(l.sub());else if(k==3)K.push(l.str());else if(k==4){const s=l.sub();let v=null;while(s.p<s.e){const t=s.v(),k=t>>3;if(k==1)v=s.str();else if(k==2){v=s.b.readFloatLE(s.p);s.p+=4}else if(k==3){v=s.b.readDoubleLE(s.p);s.p+=8}else{v=s.v();if(k==6)v=v%2?-(v+1)/2:v/2}}V.push(v)}else if(k==5)ext=l.v();else l.skip(w)}
+ L[name]=F.map(f=>{let ty=0,T={},G=[];while(f.p<f.e){const t=f.v(),k=t>>3,w=t&7;if(k==3)ty=f.v();else if(k==2){const s=f.sub();while(s.p<s.e){const a=K[s.v()];T[a]=V[s.v()]}}else if(k==4){const s=f.sub();let x=0,y=0,c;while(s.p<s.e){const h=s.v(),o=h&7;let n=h>>3;if(o==7)continue;while(n--){const dx=s.v(),dy=s.v();x+=dx%2?-(dx+1)/2:dx/2;y+=dy%2?-(dy+1)/2:dy/2;if(o==1)G.push(c=[]);c.push([x/ext,y/ext])}}}else f.skip(w)}return{ty,T,G}})}return L};

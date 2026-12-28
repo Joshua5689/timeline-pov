@@ -1,0 +1,13 @@
+# Personal location data must never be committed
+*.json
+!package.json
+!demo/Timeline.sample.json
+private/
+output/
+*.html
+!src/viewer.html
+# Downloaded map tiles
+cache/
+node_modules/
+*.log
+.DS_Store
